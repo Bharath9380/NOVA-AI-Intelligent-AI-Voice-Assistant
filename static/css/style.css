@@ -1,0 +1,195 @@
+/* NOVA AI - Custom Styles */
+:root {
+    --primary: #635bff;
+    --primary-hover: #535be0;
+    --secondary: #6c757d;
+    --success: #28a745;
+    --info: #3fcfdf;
+    --warning: #ffc107;
+    --danger: #dc3545;
+    --light: #f8f9fa;
+    --dark: #212529;
+    --bg-dark: #0a0a17;
+    --bg-light: #f5f5f5;
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --bg-dark: #1a1a2e;
+        --bg-light: #f5f5f5;
+    }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bs-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--bs-primary);
+    border-radius: 4px;
+}
+
+/* Card styles */
+.card {
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Button styles */
+.btn-ai-primary {
+    background: var(--bs-primary);
+    border-color: var(--bs-primary);
+    color: white;
+}
+
+.btn-ai-primary:hover {
+    background: var(--bs-primary-hover);
+    border-color: var(--bs-primary-hover);
+}
+
+/* Message bubbles */
+.message-bubble.user {
+    background: linear-gradient(135deg, var(--bs-primary), var(--bs-primary-hover));
+    color: white;
+    margin-left: auto;
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 18px 18px 4px 18px;
+}
+
+.message-bubble.ai {
+    background: #2d2d3a;
+    color: #e0e0e8;
+    margin-right: auto;
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 18px 18px 18px 4px;
+}
+
+/* Theme toggle */
+.theme-toggle {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    border: none;
+}
+
+.theme-toggle .dark-mode-icon,
+.theme-toggle .light-mode-icon {
+    width: 100%;
+    height: 100%;
+    display: none;
+}
+
+.theme-toggle.dark-mode .dark-mode-icon {
+    display: block;
+}
+
+.theme-toggle.dark-mode .light-mode-icon {
+    display: none;
+}
+
+.theme-toggle.light-mode .dark-mode-icon {
+    display: none;
+}
+
+.theme-toggle.light-mode .light-mode-icon {
+    display: block;
+}
+
+/* Sidebar */
+.sidebar {
+    height: 100vh;
+    position: sticky;
+    top: 0;
+}
+
+.sidebar-sticky {
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 4rem);
+}
+
+/* Card stat */
+.stat-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* Activity list */
+.activity-item {
+    padding: 8px 0;
+    border-color: var(--bs-secondary);
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+/* Theme preview */
+.theme-preview {
+    width: 30px;
+    height: 20px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+/* Form styles */
+.form-control:focus {
+    box-shadow: 0 0 0 0.25rem rgba(99, 91, 255, 0.25);
+}
+
+/• Toast */ .toast {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Loading spinner */
+.spinner-custom {
+    width: 2rem;
+    height: 2rem;
+}
+
+/* =================================
+   NOVA AI Main Layout Fix
+================================= */
+
+.sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 16.666667%;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+.main-content {
+    margin-left: 16.666667%;
+    width: 83.333333%;
+    min-height: 100vh;
+    padding: 24px !important;
+    box-sizing: border-box;
+}
+
+/* Laptop and smaller screens */
+@media (max-width: 991.98px) {
+    .sidebar {
+        display: none !important;
+    }
+
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+    }
+}

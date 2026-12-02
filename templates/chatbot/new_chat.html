@@ -1,0 +1,677 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}New Chat | NOVA AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-page {
+        height: calc(100vh - 125px);
+        min-height: 450px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chat-header {
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .welcome-message {
+        margin: auto;
+        text-align: center;
+        max-width: 550px;
+        color: var(--bs-secondary-color);
+    }
+
+    .welcome-message h3 {
+        color: var(--bs-body-color);
+    }
+
+    .message-bubble {
+        max-width: 75%;
+        padding: 13px 17px;
+        border-radius: 15px;
+        overflow-wrap: anywhere;
+    }
+
+    .message-bubble.user {
+        align-self: flex-end;
+        background: #245caa;
+        color: white;
+        border-bottom-right-radius: 4px;
+    }
+
+    .message-bubble.ai {
+        align-self: flex-start;
+        background: var(--bs-secondary-bg);
+        color: var(--bs-body-color);
+        border-bottom-left-radius: 4px;
+    }
+
+    .message-content {
+        white-space: pre-wrap;
+        line-height: 1.6;
+    }
+
+    .message-time {
+        margin-top: 7px;
+        font-size: 11px;
+        opacity: .7;
+    }
+
+    .message-bubble.image {
+        max-width: 85%;
+        padding: 8px;
+        background: transparent;
+    }
+
+    .generated-image {
+        max-width: 100%;
+        max-height: 400px;
+        border-radius: 10px;
+        border: 1px solid var(--bs-border-color);
+        object-fit: contain;
+        background: var(--bs-secondary-bg);
+    }
+
+    .image-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+        justify-content: flex-start;
+    }
+
+    .image-actions .btn {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+    }
+
+    .image-error {
+        color: #dc3545;
+        font-size: 0.85rem;
+        margin-top: 5px;
+        text-align: left;
+    }
+
+    .chat-input-area {
+        padding: 15px 20px;
+        border-top: 1px solid var(--bs-border-color);
+    }
+
+    .chat-input-wrapper {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        max-width: 1000px;
+        margin: auto;
+        padding: 10px;
+        border: 1px solid var(--bs-border-color);
+        border-radius: 15px;
+        background: var(--bs-secondary-bg);
+    }
+
+    .chat-input {
+        flex: 1;
+        resize: none;
+        border: none;
+        outline: none;
+        box-shadow: none !important;
+        background: transparent;
+        color: var(--bs-body-color);
+        max-height: 140px;
+    }
+
+    .chat-input:focus {
+        background: transparent;
+        color: var(--bs-body-color);
+    }
+
+    .send-btn {
+        width: 43px;
+        height: 43px;
+        flex-shrink: 0;
+        border-radius: 12px;
+    }
+
+    .generate-image-btn {
+        width: 43px;
+        height: 43px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        background-color: var(--bs-primary);
+        border-color: var(--bs-primary);
+        color: #ffffff;
+    }
+
+    .generate-image-btn:hover {
+        background-color: var(--bs-primary-hover);
+        border-color: var(--bs-primary-hover);
+        color: #ffffff;
+    }
+
+    .generate-image-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .generate-image-btn.loading i {
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    /* ChatGPT-style image generation loading */
+    .image-loading-container {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 16px;
+        background: var(--bs-secondary-bg);
+        border-radius: 15px;
+        border: 1px solid var(--bs-border-color);
+        max-width: 85%;
+        align-self: flex-start;
+        animation: fadeIn 0.3s ease-out;
+    }
+
+    .image-loading-spinner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .spinner-ring {
+        width: 48px;
+        height: 48px;
+        border: 4px solid var(--bs-border-color);
+        border-top: 4px solid var(--bs-primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    .spinner-text {
+        font-size: 0.95rem;
+        color: var(--bs-primary);
+        font-weight: 600;
+    }
+
+    .spinner-subtext {
+        font-size: 0.8rem;
+        color: var(--bs-secondary-color);
+    }
+
+    #sending-state {
+        padding: 8px 25px;
+        color: var(--bs-secondary-color);
+        font-size: 13px;
+    }
+
+    @media (max-width: 576px) {
+        .chat-page {
+            height: calc(100vh - 110px);
+        }
+
+        .chat-messages {
+            padding: 15px 10px;
+        }
+
+        .message-bubble {
+            max-width: 90%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid chat-page p-0">
+
+    <!-- Chat Header -->
+    <div class="chat-header d-flex align-items-center justify-content-between">
+        <div>
+            <h4 class="mb-1" id="chat-header-title">
+                <i class="bi bi-chat-dots me-2"></i>New Chat
+            </h4>
+            <small class="text-muted" id="chat-header-subtitle">Chat with NOVA AI</small>
+        </div>
+        <a href="{% url 'conversations' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-folder me-1"></i>Chats
+        </a>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" id="chat-messages">
+
+        <div class="welcome-message" id="welcome-message">
+            <i class="bi bi-robot display-3"></i>
+            <h3 class="mt-3">Hello! I'm NOVA AI</h3>
+            <p>How can I help you today?</p>
+        </div>
+
+    </div>
+
+    <!-- Sending Indicator -->
+    <div id="sending-state" class="d-none">
+        <i class="bi bi-three-dots"></i>
+        NOVA AI is thinking...
+    </div>
+
+    <!-- Image Generation Indicator -->
+    <div id="image-generating-state" class="d-none">
+        <i class="bi bi-image text-primary"></i>
+        <span class="text-primary fw-semibold">Creating your AI image...</span>
+    </div>
+
+    <!-- Chat Input -->
+    <div class="chat-input-area">
+
+        {% csrf_token %}
+
+        <div class="chat-input-wrapper">
+
+            <textarea class="form-control chat-input" rows="1" placeholder="Message NOVA AI..."
+                aria-label="Type your message"></textarea>
+
+            <button type="button" class="btn btn-primary send-btn" id="send-btn" aria-label="Send message" title="Send message">
+                <i class="bi bi-send-fill"></i>
+            </button>
+
+            <button type="button" class="btn generate-image-btn" id="generate-image-btn" aria-label="Generate image" title="Generate Image">
+                <i class="bi bi-image"></i>
+            </button>
+
+        </div>
+
+        <p class="text-muted text-center small mt-2 mb-0">
+            Press Enter to send · Shift + Enter for a new line
+        </p>
+
+    </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let isSending = false;
+    let isGeneratingImage = false;
+    let conversationId = {{ initial_conversation_id|default_if_none:"null" }};
+
+    const welcomeMsg = document.getElementById('welcome-message');
+    if (welcomeMsg) welcomeMsg.classList.add('fade-in');
+
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.querySelector('.chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    const generateImageBtn = document.getElementById('generate-image-btn');
+    const sendingState = document.getElementById('sending-state');
+    const imageGeneratingState = document.getElementById('image-generating-state');
+    const toastContainer = document.querySelector('.toast-container');
+    const modelSelect = document.getElementById('ai-model-select');
+    const personaSelect = document.getElementById('persona-select');
+    const headerTitle = document.getElementById('chat-header-title');
+
+    function getSessionKey() {
+        return localStorage.getItem('nova-session-key');
+    }
+
+    function claimLegacySession() {
+        const legacyKey = getSessionKey();
+        if (!legacyKey || !legacyKey.startsWith('nova_')) return Promise.resolve();
+        return fetch('/conversation/claim-session/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ legacy_session_key: legacyKey })
+        })
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+            if (data && data.success) {
+                localStorage.removeItem('nova-session-key');
+            }
+        })
+        .catch(() => {});
+    }
+
+    function formatTimestamp(isoString) {
+        if (!isoString) {
+            return new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+        const dt = new Date(isoString);
+        if (isNaN(dt.getTime())) {
+            return new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+        return dt.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    }
+
+    function loadExistingConversation(convId) {
+        if (!convId) return;
+        fetch(`/conversation/history/${convId}/`)
+            .then(async response => {
+                if (!response.ok) throw new Error('Failed to load conversation');
+                return response.json();
+            })
+            .then(data => {
+                if (!data.success) return;
+                conversationId = data.conversation_id;
+                if (headerTitle && data.conversation_title) {
+                    headerTitle.innerHTML = `<i class="bi bi-chat-dots me-2"></i>${escapeHtml(data.conversation_title)}`;
+                }
+                if (modelSelect && data.ai_model) {
+                    const hasOption = Array.from(modelSelect.options).some(o => o.value === data.ai_model);
+                    if (hasOption) modelSelect.value = data.ai_model;
+                }
+                if (personaSelect && data.persona) {
+                    const hasOption = Array.from(personaSelect.options).some(o => o.value === data.persona);
+                    if (hasOption) personaSelect.value = data.persona;
+                }
+                if (welcomeMsg && data.messages && data.messages.length > 0) {
+                    welcomeMsg.classList.add('d-none');
+                }
+                (data.messages || []).forEach(msg => {
+                    addMessageBubble(msg.content, msg.role === 'user' ? 'user' : 'ai', false, msg.timestamp);
+                });
+            })
+            .catch(() => {
+                showToast('Could not load conversation history.');
+            });
+    }
+
+    claimLegacySession().then(() => {
+        if (conversationId) {
+            loadExistingConversation(conversationId);
+        }
+    });
+
+    sendBtn.addEventListener('click', function() {
+        sendMessage();
+    });
+
+    chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    function sendMessage() {
+        if (isSending) return;
+        const message = chatInput.value.trim();
+
+        if (!message) return;
+
+        isSending = true;
+        if (welcomeMsg) welcomeMsg.classList.add('d-none');
+
+        addMessageBubble(message, 'user');
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+
+        sendingState.classList.remove('d-none');
+        sendBtn.disabled = true;
+
+        fetch('/accounts/chat-api/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({
+                message: message,
+                model: modelSelect ? modelSelect.value : 'meta-llama/llama-3.2-3b-instruct',
+                persona: personaSelect ? personaSelect.value : 'normal',
+                conversation_id: conversationId,
+                session_key: getSessionKey()
+            })
+        })
+        .then(async response => {
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                throw new Error(`Server error (${response.status})`);
+            }
+            return response.json();
+        })
+        .then(response => {
+            if (response.success) {
+                if (response.conversation_id) {
+                    const isNewConv = !conversationId;
+                    conversationId = response.conversation_id;
+                    if (isNewConv) {
+                        window.history.replaceState(null, '', `/chat/new/?conversation_id=${conversationId}`);
+                    }
+                }
+                if (headerTitle && response.conversation_title) {
+                    headerTitle.innerHTML = `<i class="bi bi-chat-dots me-2"></i>${escapeHtml(response.conversation_title)}`;
+                }
+                addMessageBubble(response.response, 'ai');
+            } else {
+                addMessageBubble('Error: ' + (response.error || 'Unknown error'), 'ai', true);
+            }
+        })
+        .catch(error => {
+            addMessageBubble('Error: Failed to get response from AI.', 'ai', true);
+        })
+        .finally(() => {
+            isSending = false;
+            sendingState.classList.add('d-none');
+            sendBtn.disabled = false;
+        });
+    }
+
+    generateImageBtn.addEventListener('click', function() {
+        if (isGeneratingImage) return;
+
+        const prompt = chatInput.value.trim();
+
+        if (!prompt) {
+            showToast('Please enter a prompt to generate an image.');
+            return;
+        }
+
+        isGeneratingImage = true;
+        if (welcomeMsg) welcomeMsg.classList.add('d-none');
+
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+
+        addMessageBubble('🎨 Generate Image: ' + prompt, 'user');
+
+        addImageLoading();
+        imageGeneratingState.classList.remove('d-none');
+        generateImageBtn.classList.add('loading');
+        generateImageBtn.disabled = true;
+
+        fetch('/api/generate-image/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ prompt: prompt })
+        })
+        .then(async response => {
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                throw new Error(`Server error (${response.status})`);
+            }
+            return response.json();
+        })
+        .then(response => {
+            removeImageLoading();
+            if (response.success && response.image_base64) {
+                addImageBubble(response.image_base64, prompt, response.content_type || 'image/png');
+            } else {
+                addImageError(response.error || 'Failed to generate image. Please try again.');
+            }
+        })
+        .catch(error => {
+            removeImageLoading();
+            addImageError(error.message || 'Image generation failed. Network error or server unavailable.');
+        })
+        .finally(() => {
+            isGeneratingImage = false;
+            imageGeneratingState.classList.add('d-none');
+            generateImageBtn.classList.remove('loading');
+            generateImageBtn.disabled = false;
+        });
+    });
+    // ============ HELPER FUNCTIONS ============
+
+    function addMessageBubble(content, role, isError = false, timestamp = null) {
+        const bubbleClass = role === 'user' ? 'user' : 'ai';
+        const messageHtml = `
+            <div class="message-bubble ${bubbleClass} fade-in">
+                <div class="message-content">${escapeHtml(content)}</div>
+                <div class="message-time">${formatTimestamp(timestamp)}</div>
+            </div>
+        `;
+        chatMessages.insertAdjacentHTML('beforeend', messageHtml);
+        scrollToBottom();
+    }
+
+    function addImageBubble(base64Image, prompt, contentType = 'image/png') {
+        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const messageHtml = `
+            <div class="message-bubble ai image fade-in">
+                <img src="data:${contentType};base64,${base64Image}" class="generated-image" alt="Generated image" title="${escapeHtml(prompt)}">
+                <div class="image-actions">
+                    <button type="button" class="btn btn-outline-primary btn-sm download-image-btn" data-base64="${base64Image}" data-content-type="${escapeHtml(contentType)}">
+                        <i class="bi bi-download me-1"></i>Download
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm regenerate-image-btn" data-prompt="${escapeHtml(prompt)}">
+                        <i class="bi bi-arrow-repeat me-1"></i>Regenerate
+                    </button>
+                </div>
+                <div class="message-time">${time}</div>
+            </div>
+        `;
+        chatMessages.insertAdjacentHTML('beforeend', messageHtml);
+        const addedBubble = chatMessages.lastElementChild;
+        scrollToBottom();
+
+        const downloadBtn = addedBubble.querySelector('.download-image-btn');
+        if (downloadBtn) {
+            downloadBtn.addEventListener('click', function() {
+                const base64 = this.getAttribute('data-base64');
+                const mime = this.getAttribute('data-content-type') || 'image/png';
+                const ext = mime.split('/')[1] || 'png';
+                const link = document.createElement('a');
+                link.href = `data:${mime};base64,` + base64;
+                link.download = `nova-ai-image.${ext}`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+        }
+
+        const regenerateBtn = addedBubble.querySelector('.regenerate-image-btn');
+        if (regenerateBtn) {
+            regenerateBtn.addEventListener('click', function() {
+                const regenPrompt = this.getAttribute('data-prompt');
+                if (regenPrompt) {
+                    chatInput.value = regenPrompt;
+                    chatInput.style.height = 'auto';
+                    chatInput.style.height = chatInput.scrollHeight + 'px';
+                    generateImageBtn.click();
+                }
+            });
+        }
+    }
+
+    function addImageError(errorMsg) {
+        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const messageHtml = `
+            <div class="message-bubble ai image fade-in">
+                <div class="image-error">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    ${escapeHtml(errorMsg)}
+                </div>
+                <div class="message-time">${time}</div>
+            </div>
+        `;
+        chatMessages.insertAdjacentHTML('beforeend', messageHtml);
+        scrollToBottom();
+    }
+
+    function showToast(message) {
+        if (!toastContainer) {
+            alert(message);
+            return;
+        }
+        const toastHtml = `
+            <div class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="true" data-bs-delay="5000">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <i class="bi bi-exclamation-circle me-2"></i>${escapeHtml(message)}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        `;
+        toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+        const toastElement = toastContainer.lastElementChild;
+        const toast = new bootstrap.Toast(toastElement);
+        toast.show();
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function getCSRFToken() {
+        const tokenInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        return tokenInput ? tokenInput.value : '';
+    }
+
+    chatInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = this.scrollHeight + 'px';
+    });
+
+    function addImageLoading() {
+        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const messageHtml = `
+            <div class="message-bubble ai image fade-in image-loading-wrapper" id="image-loading-wrapper">
+                <div class="image-loading-container">
+                    <div class="image-loading-spinner">
+                        <div class="spinner-ring"></div>
+                        <div class="spinner-text">Creating your image...</div>
+                        <div class="spinner-subtext">NOVA AI is generating your image. This may take a moment.</div>
+                    </div>
+                </div>
+                <div class="message-time">${time}</div>
+            </div>
+        `;
+        chatMessages.insertAdjacentHTML('beforeend', messageHtml);
+        scrollToBottom();
+    }
+
+    function removeImageLoading() {
+        const wrapper = document.getElementById('image-loading-wrapper');
+        if (wrapper) wrapper.remove();
+    }
+});
+</script>
+{% endblock %}

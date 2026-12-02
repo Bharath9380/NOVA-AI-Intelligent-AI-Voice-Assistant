@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Register - NOVA AI{% endblock %}
+
+{% block content %}
+<div class="min-vh-100 d-flex align-items-center justify-center bg-dark">
+    <div class="card p-4 w-100 max-w-md shadow" style="max-width: 420px;">
+        <div class="card-body">
+            <h3 class="card-title text-center mb-4">Create Account</h3>
+            <p class="text-muted text-center small mb-5">Join the NOVA AI community</p>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small mb-1">Username</label>
+                    <input type="text" name="username" class="form-control form-control-lg" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small mb-1">Email</label>
+                    <input type="email" name="email" class="form-control form-control-lg" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small mb-1">Password</label>
+                    <input type="password" name="password1" class="form-control form-control-lg" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small mb-1">Confirm Password</label>
+                    <input type="password" name="password2" class="form-control form-control-lg" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2">Register</button>
+            </form>
+
+            <div class="mt-4 text-center">
+                <a href="{% url 'login' %}" class="link-secondary small">Already have an account? Sign In</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

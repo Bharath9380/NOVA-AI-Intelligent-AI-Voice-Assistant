@@ -1,0 +1,748 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Chats | NOVA AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .conversations-shell {
+        height: calc(100vh - 64px);
+        min-height: 480px;
+        display: flex;
+        border: 1px solid var(--bs-border-color);
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--bs-body-bg);
+    }
+
+    .conversations-pane {
+        width: 340px;
+        max-width: 100%;
+        flex-shrink: 0;
+        border-right: 1px solid var(--bs-border-color);
+        display: flex;
+        flex-direction: column;
+        background: var(--bs-secondary-bg);
+    }
+
+    .conversations-pane-header {
+        padding: 16px;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .conversation-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .conversation-item {
+        padding: 11px 12px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+        position: relative;
+    }
+
+    .conversation-item:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .conversation-item.active {
+        background: rgba(99, 91, 255, 0.16);
+        border-color: rgba(99, 91, 255, 0.55);
+    }
+
+    .conversation-item-title {
+        font-weight: 600;
+        font-size: 0.92rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .conversation-item-preview {
+        font-size: 0.78rem;
+        color: var(--bs-secondary-color);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px;
+    }
+
+    .conversation-item-meta {
+        font-size: 0.72rem;
+        color: var(--bs-secondary-color);
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .conversation-actions {
+        display: flex;
+        gap: 4px;
+        opacity: 0.75;
+    }
+
+    .conversation-item:hover .conversation-actions,
+    .conversation-item.active .conversation-actions {
+        opacity: 1;
+    }
+
+    .conversation-actions .btn {
+        padding: 2px 6px;
+        font-size: 0.72rem;
+        line-height: 1.2;
+    }
+
+    .history-pane {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .history-header {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--bs-border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .history-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .history-bubble {
+        max-width: 78%;
+        padding: 12px 16px;
+        border-radius: 15px;
+        overflow-wrap: anywhere;
+    }
+
+    .history-bubble.user {
+        align-self: flex-end;
+        background: #245caa;
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+    }
+
+    .history-bubble.ai {
+        align-self: flex-start;
+        background: var(--bs-secondary-bg);
+        color: var(--bs-body-color);
+        border-bottom-left-radius: 4px;
+    }
+
+    .history-bubble-content {
+        white-space: pre-wrap;
+        line-height: 1.55;
+    }
+
+    .history-bubble-time {
+        margin-top: 6px;
+        font-size: 11px;
+        opacity: 0.7;
+    }
+
+    .history-composer {
+        padding: 14px 18px;
+        border-top: 1px solid var(--bs-border-color);
+    }
+
+    .history-composer-box {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        padding: 8px 10px;
+        border: 1px solid var(--bs-border-color);
+        border-radius: 12px;
+        background: var(--bs-secondary-bg);
+    }
+
+    .history-composer-box textarea {
+        flex: 1;
+        resize: none;
+        border: none;
+        outline: none;
+        box-shadow: none !important;
+        background: transparent;
+        color: var(--bs-body-color);
+        max-height: 120px;
+    }
+
+    .empty-history-state {
+        margin: auto;
+        text-align: center;
+        max-width: 420px;
+        color: var(--bs-secondary-color);
+    }
+
+    @media (max-width: 767.98px) {
+        .conversations-shell {
+            flex-direction: column;
+            height: auto;
+            min-height: calc(100vh - 80px);
+        }
+
+        .conversations-pane {
+            width: 100%;
+            max-height: 300px;
+            border-right: none;
+            border-bottom: 1px solid var(--bs-border-color);
+        }
+
+        .history-pane {
+            min-height: 420px;
+        }
+
+        .history-bubble {
+            max-width: 92%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0" id="conversations-page">
+    {% csrf_token %}
+
+    <div class="conversations-shell">
+        <!-- Left Conversation List -->
+        <aside class="conversations-pane">
+            <div class="conversations-pane-header">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="mb-0"><i class="bi bi-chat-left-text me-2 text-primary"></i>Chats</h5>
+                    <a href="{% url 'new_chat' %}" class="btn btn-primary btn-sm" id="new-chat-btn">
+                        <i class="bi bi-plus-lg me-1"></i>New Chat
+                    </a>
+                </div>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" class="form-control" id="conversation-search"
+                        placeholder="Search conversations..." aria-label="Search conversations">
+                </div>
+            </div>
+
+            <div class="conversation-list" id="conversation-list">
+                {% for item in conversations %}
+                <div class="conversation-item {% if item.conversation.id == selected_conversation_id %}active{% endif %}"
+                     data-conversation-id="{{ item.conversation.id }}"
+                     data-title="{{ item.conversation.title|escape }}"
+                     data-pinned="{{ item.is_pinned|yesno:'true,false' }}"
+                     data-updated="{{ item.updated|date:'c' }}">
+                    <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div class="conversation-item-title flex-grow-1">
+                            {% if item.is_pinned %}<i class="bi bi-pin-angle-fill text-warning me-1" title="Pinned"></i>{% endif %}
+                            <span class="conv-title-text">{{ item.conversation.title }}</span>
+                        </div>
+                        <div class="conversation-actions">
+                            <button type="button" class="btn btn-outline-secondary btn-sm pin-conv-btn"
+                                    title="{% if item.is_pinned %}Unpin{% else %}Pin{% endif %}">
+                                <i class="bi bi-pin-angle{% if item.is_pinned %}-fill text-warning{% endif %}"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm rename-conv-btn" title="Rename">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm delete-conv-btn" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="conversation-item-preview">
+                        {% if item.latest_message %}{{ item.latest_message }}{% else %}No messages yet{% endif %}
+                    </div>
+                    <div class="conversation-item-meta">
+                        <span class="conv-updated-text">{{ item.updated|date:"M d, Y H:i" }}</span>
+                        <span class="conv-count-text">{{ item.message_count }} msg{{ item.message_count|pluralize }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-5 px-3" id="no-conversations-msg">
+                    <i class="bi bi-chat-square-dots display-6 d-block mb-2"></i>
+                    <p class="small mb-3">No saved conversations yet.</p>
+                    <a href="{% url 'new_chat' %}" class="btn btn-outline-primary btn-sm">Start New Chat</a>
+                </div>
+                {% endfor %}
+                <div class="text-center text-muted py-4 px-3 d-none" id="no-search-results">
+                    <p class="small mb-0">No matching conversations found.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Conversation Viewer -->
+        <section class="history-pane">
+            <div class="history-header" id="history-header">
+                <div class="min-w-0">
+                    <h5 class="mb-0 text-truncate" id="active-conv-title">Select a conversation</h5>
+                    <small class="text-muted" id="active-conv-meta">Choose a chat on the left to view history</small>
+                </div>
+                <div class="d-flex align-items-center gap-2 d-none" id="active-conv-controls">
+                    <a href="#" class="btn btn-outline-primary btn-sm" id="open-full-chat-btn">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>Open in Chat
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="header-rename-btn" title="Rename">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="header-delete-btn" title="Delete">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="history-messages" id="history-messages">
+                <div class="empty-history-state" id="empty-history-state">
+                    <i class="bi bi-chat-dots display-4 d-block mb-3"></i>
+                    <h5>Your Conversation History</h5>
+                    <p class="small mb-3">Select any previous conversation to read all messages or continue chatting.</p>
+                    <a href="{% url 'new_chat' %}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i>Start a New Chat
+                    </a>
+                </div>
+            </div>
+
+            <div id="history-sending-state" class="px-4 py-1 text-muted small d-none">
+                <i class="bi bi-three-dots me-1"></i>NOVA AI is thinking...
+            </div>
+
+            <div class="history-composer d-none" id="history-composer">
+                <div class="history-composer-box">
+                    <textarea id="history-chat-input" class="form-control" rows="1"
+                              placeholder="Continue this conversation..."></textarea>
+                    <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="history-send-btn" title="Send message">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- Rename Modal -->
+<div class="modal fade" id="renameModal" tabindex="-1" aria-labelledby="renameModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="renameModalLabel">Rename Conversation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="rename-title-input" class="form-label small">Conversation Title</label>
+                <input type="text" class="form-control" id="rename-title-input" maxlength="200" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" id="confirm-rename-btn">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Delete Conversation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete "<strong id="delete-conv-name"></strong>"? This cannot be undone.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" id="confirm-delete-btn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let activeConvId = {{ selected_conversation_id|default_if_none:"null" }};
+    let pendingTargetId = null;
+    let isSending = false;
+
+    const conversationList = document.getElementById('conversation-list');
+    const searchInput = document.getElementById('conversation-search');
+    const noSearchResults = document.getElementById('no-search-results');
+    const historyMessages = document.getElementById('history-messages');
+    const emptyHistoryState = document.getElementById('empty-history-state');
+    const activeConvTitle = document.getElementById('active-conv-title');
+    const activeConvMeta = document.getElementById('active-conv-meta');
+    const activeConvControls = document.getElementById('active-conv-controls');
+    const openFullChatBtn = document.getElementById('open-full-chat-btn');
+    const headerRenameBtn = document.getElementById('header-rename-btn');
+    const headerDeleteBtn = document.getElementById('header-delete-btn');
+    const historyComposer = document.getElementById('history-composer');
+    const historyChatInput = document.getElementById('history-chat-input');
+    const historySendBtn = document.getElementById('history-send-btn');
+    const historySendingState = document.getElementById('history-sending-state');
+    const modelSelect = document.getElementById('ai-model-select');
+    const personaSelect = document.getElementById('persona-select');
+
+    const renameModalEl = document.getElementById('renameModal');
+    const renameModal = renameModalEl ? new bootstrap.Modal(renameModalEl) : null;
+    const renameInput = document.getElementById('rename-title-input');
+    const confirmRenameBtn = document.getElementById('confirm-rename-btn');
+
+    const deleteModalEl = document.getElementById('deleteModal');
+    const deleteModal = deleteModalEl ? new bootstrap.Modal(deleteModalEl) : null;
+    const deleteConvName = document.getElementById('delete-conv-name');
+    const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+
+    function getCSRFToken() {
+        const tokenInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        return tokenInput ? tokenInput.value : '';
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
+
+    function formatTime(isoString) {
+        if (!isoString) return '';
+        const dt = new Date(isoString);
+        if (isNaN(dt.getTime())) return '';
+        return dt.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function claimLegacySessionIfNeeded() {
+        const legacyKey = localStorage.getItem('nova-session-key');
+        if (!legacyKey || !legacyKey.startsWith('nova_')) return Promise.resolve();
+        return fetch('/conversation/claim-session/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ legacy_session_key: legacyKey })
+        })
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+            if (data && data.success) {
+                localStorage.removeItem('nova-session-key');
+                if (data.migrated > 0) {
+                    window.location.reload();
+                }
+            }
+        })
+        .catch(() => {});
+    }
+
+    function setSelectedHighlight(convId) {
+        conversationList.querySelectorAll('.conversation-item').forEach(item => {
+            item.classList.toggle('active', Number(item.dataset.conversationId) === Number(convId));
+        });
+    }
+
+    function renderMessageBubble(role, content, timestamp) {
+        const bubbleClass = role === 'user' ? 'user' : 'ai';
+        const html = `
+            <div class="history-bubble ${bubbleClass}">
+                <div class="history-bubble-content">${escapeHtml(content)}</div>
+                <div class="history-bubble-time">${escapeHtml(formatTime(timestamp))}</div>
+            </div>
+        `;
+        historyMessages.insertAdjacentHTML('beforeend', html);
+    }
+
+    function loadConversation(convId) {
+        if (!convId) return;
+        activeConvId = Number(convId);
+        setSelectedHighlight(activeConvId);
+
+        historyMessages.innerHTML = '<div class="text-center text-muted py-5 small">Loading messages...</div>';
+
+        fetch(`/conversation/history/${activeConvId}/`)
+            .then(async res => {
+                if (!res.ok) throw new Error('Failed to load conversation');
+                return res.json();
+            })
+            .then(data => {
+                if (!data.success) throw new Error(data.error || 'Unable to load conversation');
+
+                activeConvTitle.textContent = data.conversation_title || 'Conversation';
+                activeConvMeta.textContent = `Model: ${data.ai_model || 'default'} · Persona: ${data.persona || 'normal'} · Updated ${formatTime(data.updated_at)}`;
+                activeConvControls.classList.remove('d-none');
+                historyComposer.classList.remove('d-none');
+                openFullChatBtn.href = `/chat/new/?conversation_id=${activeConvId}`;
+
+                if (modelSelect && data.ai_model) {
+                    const hasOpt = Array.from(modelSelect.options).some(o => o.value === data.ai_model);
+                    if (hasOpt) modelSelect.value = data.ai_model;
+                }
+                if (personaSelect && data.persona) {
+                    const hasOpt = Array.from(personaSelect.options).some(o => o.value === data.persona);
+                    if (hasOpt) personaSelect.value = data.persona;
+                }
+
+                historyMessages.innerHTML = '';
+                const msgs = data.messages || [];
+                if (msgs.length === 0) {
+                    historyMessages.innerHTML = '<div class="text-center text-muted py-5 small">No messages in this conversation yet.</div>';
+                } else {
+                    msgs.forEach(msg => renderMessageBubble(msg.role, msg.content, msg.timestamp));
+                }
+                historyMessages.scrollTop = historyMessages.scrollHeight;
+            })
+            .catch(() => {
+                historyMessages.innerHTML = '<div class="text-center text-danger py-5 small">Failed to load conversation history.</div>';
+            });
+    }
+
+    function openRenameModal(convId) {
+        pendingTargetId = Number(convId);
+        const item = conversationList.querySelector(`.conversation-item[data-conversation-id="${pendingTargetId}"]`);
+        renameInput.value = item ? item.dataset.title : activeConvTitle.textContent;
+        if (renameModal) renameModal.show();
+        setTimeout(() => renameInput.focus(), 150);
+    }
+
+    function openDeleteModal(convId) {
+        pendingTargetId = Number(convId);
+        const item = conversationList.querySelector(`.conversation-item[data-conversation-id="${pendingTargetId}"]`);
+        deleteConvName.textContent = item ? item.dataset.title : activeConvTitle.textContent;
+        if (deleteModal) deleteModal.show();
+    }
+
+    conversationList.addEventListener('click', function(e) {
+        const item = e.target.closest('.conversation-item');
+        if (!item) return;
+        const convId = Number(item.dataset.conversationId);
+
+        if (e.target.closest('.rename-conv-btn')) {
+            e.stopPropagation();
+            openRenameModal(convId);
+            return;
+        }
+        if (e.target.closest('.delete-conv-btn')) {
+            e.stopPropagation();
+            openDeleteModal(convId);
+            return;
+        }
+        if (e.target.closest('.pin-conv-btn')) {
+            e.stopPropagation();
+            const currentlyPinned = item.dataset.pinned === 'true';
+            fetch('/conversation/pin/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: JSON.stringify({ conversation_id: convId, is_pinned: !currentlyPinned })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = `/conversations/?conversation_id=${convId}`;
+                }
+            });
+            return;
+        }
+
+        loadConversation(convId);
+    });
+
+    if (headerRenameBtn) {
+        headerRenameBtn.addEventListener('click', () => {
+            if (activeConvId) openRenameModal(activeConvId);
+        });
+    }
+
+    if (headerDeleteBtn) {
+        headerDeleteBtn.addEventListener('click', () => {
+            if (activeConvId) openDeleteModal(activeConvId);
+        });
+    }
+
+    if (confirmRenameBtn) {
+        confirmRenameBtn.addEventListener('click', function() {
+            const newTitle = renameInput.value.trim();
+            if (!newTitle || !pendingTargetId) return;
+            fetch('/conversation/rename/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: JSON.stringify({ conversation_id: pendingTargetId, title: newTitle })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const item = conversationList.querySelector(`.conversation-item[data-conversation-id="${pendingTargetId}"]`);
+                    if (item) {
+                        item.dataset.title = data.title;
+                        const titleEl = item.querySelector('.conv-title-text');
+                        if (titleEl) titleEl.textContent = data.title;
+                    }
+                    if (Number(activeConvId) === Number(pendingTargetId)) {
+                        activeConvTitle.textContent = data.title;
+                    }
+                    if (renameModal) renameModal.hide();
+                }
+            });
+        });
+    }
+
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', function() {
+            if (!pendingTargetId) return;
+            fetch('/conversation/delete/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: JSON.stringify({ conversation_id: pendingTargetId })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const item = conversationList.querySelector(`.conversation-item[data-conversation-id="${pendingTargetId}"]`);
+                    if (item) item.remove();
+                    if (deleteModal) deleteModal.hide();
+
+                    if (Number(activeConvId) === Number(pendingTargetId)) {
+                        const nextItem = conversationList.querySelector('.conversation-item');
+                        if (nextItem) {
+                            loadConversation(nextItem.dataset.conversationId);
+                        } else {
+                            activeConvId = null;
+                            activeConvTitle.textContent = 'Select a conversation';
+                            activeConvMeta.textContent = 'No saved conversations yet';
+                            activeConvControls.classList.add('d-none');
+                            historyComposer.classList.add('d-none');
+                            historyMessages.innerHTML = '';
+                            if (emptyHistoryState) historyMessages.appendChild(emptyHistoryState);
+                        }
+                    }
+                }
+            });
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            const query = this.value.trim().toLowerCase();
+            let visibleCount = 0;
+            conversationList.querySelectorAll('.conversation-item').forEach(item => {
+                const title = (item.dataset.title || '').toLowerCase();
+                const preview = (item.querySelector('.conversation-item-preview')?.textContent || '').toLowerCase();
+                const matches = !query || title.includes(query) || preview.includes(query);
+                item.classList.toggle('d-none', !matches);
+                if (matches) visibleCount++;
+            });
+            if (noSearchResults) {
+                const hasItems = conversationList.querySelectorAll('.conversation-item').length > 0;
+                noSearchResults.classList.toggle('d-none', !hasItems || visibleCount > 0);
+            }
+        });
+    }
+
+    function sendHistoryReply() {
+        if (isSending || !activeConvId) return;
+        const message = historyChatInput.value.trim();
+        if (!message) return;
+
+        isSending = true;
+        historyChatInput.value = '';
+        historyChatInput.style.height = 'auto';
+        historySendBtn.disabled = true;
+        historySendingState.classList.remove('d-none');
+
+        const nowIso = new Date().toISOString();
+        renderMessageBubble('user', message, nowIso);
+        historyMessages.scrollTop = historyMessages.scrollHeight;
+
+        fetch('/accounts/chat-api/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({
+                message: message,
+                model: modelSelect ? modelSelect.value : 'meta-llama/llama-3.2-3b-instruct',
+                persona: personaSelect ? personaSelect.value : 'normal',
+                conversation_id: activeConvId
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const replyIso = new Date().toISOString();
+                renderMessageBubble('assistant', data.response, replyIso);
+                historyMessages.scrollTop = historyMessages.scrollHeight;
+
+                const item = conversationList.querySelector(`.conversation-item[data-conversation-id="${activeConvId}"]`);
+                if (item) {
+                    const previewEl = item.querySelector('.conversation-item-preview');
+                    if (previewEl) {
+                        previewEl.textContent = data.response.length > 60 ? data.response.slice(0, 60) + '...' : data.response;
+                    }
+                    const updatedEl = item.querySelector('.conv-updated-text');
+                    if (updatedEl) updatedEl.textContent = formatTime(replyIso);
+                    if (item.dataset.pinned !== 'true') {
+                        const firstUnpinned = Array.from(conversationList.querySelectorAll('.conversation-item')).find(
+                            el => el.dataset.pinned !== 'true'
+                        );
+                        if (firstUnpinned && firstUnpinned !== item) {
+                            conversationList.insertBefore(item, firstUnpinned);
+                        }
+                    }
+                }
+            } else {
+                renderMessageBubble('assistant', 'Error: ' + (data.error || 'Unknown error'), new Date().toISOString());
+            }
+        })
+        .catch(() => {
+            renderMessageBubble('assistant', 'Error: Failed to get response from AI.', new Date().toISOString());
+        })
+        .finally(() => {
+            isSending = false;
+            historySendBtn.disabled = false;
+            historySendingState.classList.add('d-none');
+        });
+    }
+
+    if (historySendBtn && historyChatInput) {
+        historySendBtn.addEventListener('click', sendHistoryReply);
+        historyChatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendHistoryReply();
+            }
+        });
+        historyChatInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+        });
+    }
+
+    claimLegacySessionIfNeeded().then(() => {
+        if (activeConvId) {
+            loadConversation(activeConvId);
+        }
+    });
+});
+</script>
+{% endblock %}

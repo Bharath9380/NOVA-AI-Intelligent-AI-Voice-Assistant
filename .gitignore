@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+
+# Django
+db.sqlite3
+media/
+staticfiles/
+
+# Environment
+.env
+
+# Logs
+logs/*.log
+
+# Audio files from TTS
+media/audio/
+
+# Agent temporary files
+local_agent/temp/

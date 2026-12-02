@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - NOVA AI{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="page-title"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard</h2>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card bg-primary text-white">
+            <div class="card-body">
+                <h5 class="card-title small">Active Chats</h5>
+                <h2 class="mb-0">0</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card bg-success text-white">
+            <div class="card-body">
+                <h5 class="card-title small">Messages Today</h5>
+                <h2 class="mb-0">0</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card bg-info text-white">
+            <div class="card-body">
+                <h5 class="card-title small">Tokens Used</h5>
+                <h2 class="mb-0">0</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card stat-card bg-warning text-white">
+            <div class="card-body">
+                <h5 class="card-title small">System Controls</h5>
+                <h2 class="mb-0">0</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title"><i class="bi bi-clock-measure me-2"></i>Recent Activity</h5>
+    </div>
+    <div class="card-body p-3">
+        <div class="activity-list">
+            <div class="activity-item d-flex align-items-center py-2 border-bottom last:border-0">
+                <div class="activity-icon bg-primary rounded-circle flex-shrink-0">
+                    <i class="bi bi-chat-add fs-6 text-white"></i>
+                </div>
+                <div class="activity-details ms-2">
+                    <h6 class="mb-0 small">System initialized</h6>
+                    <p class="text-muted small">NOVA AI is ready</p>
+                </div>
+            </div>
+            <div class="activity-item d-flex align-items-center py-2 border-bottom last:border-0">
+                <div class="activity-icon bg-success rounded-circle flex-shrink-0">
+                    <i class="bi bi-star fs-6 text-white"></i>
+                </div>
+                <div class="activity-details ms-2">
+                    <h6 class="mb-0 small">Model configured</h6>
+                    <p class="text-muted small">Mistral 7B Instruct selected</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="card-title"><i class="bi bi-lightning me-2"></i>Quick Actions</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-6">
+                <button class="btn w-100 btn-outline-primary py-2 small">
+                    <i class="bi bi-chat me-2"></i> New Chat
+                </button>
+            </div>
+            <div class="col-6">
+                <button class="btn w-100 btn-outline-primary py-2 small">
+                    <i class="bi bi-folder me-2"></i> Chats
+                </button>
+            </div>
+            <div class="col-6">
+                <button class="btn w-100 btn-outline-primary py-2 small">
+                    <i class="bi bi-gear me-2"></i> Settings
+                </button>
+            </div>
+            <div class="col-6">
+                <button class="btn w-100 btn-outline-primary py-2 small">
+                    <i class="bi bi-person me-2"></i> Profile
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Voice Control Section -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="card-title"><i class="bi bi-mic me-2"></i>Voice Control</h5>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3">
+            <div class="col-12 col-sm-6">
+                <button class="btn w-100 btn-primary py-2 small" id="mic-btn" disabled><i
+                        class="bi bi-mic-fill me-2"></i>Microphone</button>
+            </div>
+            <div class="col-12 col-sm-6">
+                <button class="btn w-100 btn-secondary py-2 small" id="stop-btn" disabled style="display:none;"><i
+                        class="bi bi-stop me-2"></i>Stop</button>
+            </div>
+        </div>
+        <div class="mt-3 small text-muted">
+            <span>Status: <span id="voice-status">Not connected</span></span>
+        </div>
+    </div>
+</div>
+
+<!-- System Control Panel -->
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title"><i class="bi bi-control me-2"></i>System Control</h5>
+        <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-secondary" id="agent-status-btn">Status</button>
+            <button class="btn btn-outline-secondary" id="refresh-status-btn">Refresh</button>
+        </div>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <!-- Volume Controls -->
+            <div class="col-md-6">
+                <h6 class="text-uppercase small mb-3">Volume</h6>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary volume-up w-30 py-2 small" title="Volume Up"><i
+                            class="bi bi-volume-up me-1"></i></button>
+                    <button class="btn btn-outline-primary volume-down w-30 py-2 small" title="Volume Down"><i
+                            class="bi bi-volume-down me-1"></i></button>
+                    <button class="btn btn-outline-secondary volume-mute w-30 py-2 small" title="Toggle Mute"><i
+                            class="bi bi-volume-mute me-1"></i></button>
+                </div>
+                <div class="mt-2 small text-muted">
+                    <span id="volume-level">50%</span>
+                </div>
+            </div>
+
+            <!-- Application Launcher -->
+            <div class="col-md-6">
+                <h6 class="text-uppercase small mb-3">Applications</h6>
+                <div class="row g-2 app-buttons">
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary w-100 py-1 small app-notepad" title="Notepad"><i
+                                class="bi bi-folder me-1"></i>Notepad</button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary w-100 py-1 small app-calc" title="Calc"><i
+                                class="bi bi-calculator me-1"></i>Calc</button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary w-100 py-1 small app-paint" title="Paint"><i
+                                class="bi bi-brush me-1"></i>Paint</button>
+                    </div>
+                </div>
+                <div class="mt-2 small text-center">
+                    <span class="approved-apps">Notepad | Calc | Paint</span>
+                </div>
+            </div>
+
+            <!-- Folder Controls -->
+            <div class="col-md-6">
+                <h6 class="text-uppercase small mb-3">Folders</h6>
+                <div class="row g-2 folder-buttons">
+                    <div class="col-6">
+                        <button class="btn btn-outline-secondary w-100 py-1 small folder-disabled" disabled><i
+                                class="bi bi-folder me-1"></i>Documents</button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-secondary w-100 py-1 small folder-disabled" disabled><i
+                                class="bi bi-folder me-1"></i>Pictures</button>
+                    </div>
+                </div>
+                <div class="mt-2 small text-center">
+                    <span>Approved folders only</span>
+                </div>
+            </div>
+
+            <!-- Screenshot Capture -->
+            <div class="col-md-6">
+                <h6 class="text-uppercase small mb-3">Screenshot</h6>
+                <button class="btn btn-outline-warning w-100 py-2 small capture-screenshot" disabled><i
+                        class="bi bi-camera me-1"></i>Capture</button>
+                <div class="mt-2 small text-center">
+                    <span id="screenshot-status">Click Capture to take screenshot</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endblock %}
+</div>
